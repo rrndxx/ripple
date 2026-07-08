@@ -152,7 +152,7 @@ export default function Home() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-sm text-slate-600">Student flow: Join -> Fill worksheet -> Submit</p>
+                    <p className="text-sm text-slate-600">Student flow: Join &rarr; Fill worksheet &rarr; Submit</p>
                     <Button asChild>
                       <Link href="/student">Go to /student</Link>
                     </Button>
