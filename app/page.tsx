@@ -82,14 +82,14 @@ export default function Home() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 py-10 sm:px-6">
-      <main className="mx-auto w-full max-w-3xl space-y-6">
+      <main className="mx-auto h-full w-full max-w-3xl space-y-6 text-center">
         <Card className="border-blue-100 bg-white/92">
           <CardHeader className="items-center text-center">
             <CardTitle className="text-3xl font-extrabold tracking-tight text-slate-900">Cause and Effect Classroom</CardTitle>
             <CardDescription>Choose your role</CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-4">
+          <CardContent className="flex justify-center">
+            <div className="grid w-full max-w-xl grid-cols-2 gap-4">
               <button
                 type="button"
                 onClick={() => setMode("teacher")}
@@ -113,13 +113,13 @@ export default function Home() {
 
         {mode === "teacher" && !teacherUnlocked && (
           <Card className="border-blue-100 bg-white/92">
-            <CardHeader>
+            <CardHeader className="items-center text-center">
               <CardTitle className="text-xl font-bold text-slate-900">Teacher Access</CardTitle>
               <CardDescription>Enter password to continue.</CardDescription>
             </CardHeader>
-            <CardContent>
-              <form className="space-y-4" onSubmit={unlockTeacher}>
-                <div className="space-y-2">
+            <CardContent className="flex justify-center">
+              <form className="w-full max-w-md space-y-4 text-center" onSubmit={unlockTeacher}>
+                <div className="space-y-2 text-left">
                   <Label htmlFor="teacher-password">Password</Label>
                   <Input
                     id="teacher-password"
@@ -142,13 +142,13 @@ export default function Home() {
 
         {mode === "teacher" && teacherUnlocked && (
           <Card className="border-blue-100 bg-white/92">
-            <CardHeader>
+            <CardHeader className="items-center text-center">
               <CardTitle className="text-xl font-bold text-slate-900">Create Room</CardTitle>
               <CardDescription>Configure room settings before starting.</CardDescription>
             </CardHeader>
-            <CardContent>
-              <form className="space-y-4" onSubmit={createRoom}>
-                <div className="space-y-2">
+            <CardContent className="flex justify-center">
+              <form className="w-full max-w-md space-y-4 text-center" onSubmit={createRoom}>
+                <div className="space-y-2 text-left">
                   <Label htmlFor="items">Number of Cause and Effect Items</Label>
                   <Input
                     id="items"
@@ -160,7 +160,7 @@ export default function Home() {
                   />
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2 text-left">
                   <Label htmlFor="timer">Time Limit in Minutes (Optional)</Label>
                   <Input
                     id="timer"

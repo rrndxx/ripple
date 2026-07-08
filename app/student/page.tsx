@@ -56,15 +56,15 @@ export default function StudentJoinPage() {
 
   return (
     <div className="min-h-screen px-4 py-10">
-      <div className="mx-auto w-full max-w-lg">
+      <div className="mx-auto flex w-full max-w-lg justify-center">
         <Card className="border-blue-100 bg-white/90 shadow-lg">
-          <CardHeader>
+          <CardHeader className="items-center text-center">
             <CardTitle className="text-3xl font-extrabold tracking-tight text-slate-900">Join Classroom Activity</CardTitle>
             <CardDescription>Enter your name and the 6-character room code.</CardDescription>
           </CardHeader>
-          <CardContent>
-            <form className="space-y-4" onSubmit={onJoin}>
-              <div className="space-y-2">
+          <CardContent className="flex justify-center">
+            <form className="w-full max-w-md space-y-4 text-center" onSubmit={onJoin}>
+              <div className="space-y-2 text-left">
                 <Label htmlFor="name">Name</Label>
                 <Input
                   id="name"
@@ -76,7 +76,7 @@ export default function StudentJoinPage() {
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-2 text-left">
                 <Label htmlFor="room-code">Room Code</Label>
                 <Input
                   id="room-code"

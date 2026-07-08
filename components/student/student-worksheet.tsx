@@ -180,10 +180,10 @@ export function StudentWorksheet({ initialRoom, initialStudent, initialResponses
 
   return (
     <div className="min-h-screen py-5 sm:py-8">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 sm:px-6">
+      <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-5 px-4 sm:px-6">
         <Card className="border-blue-100 bg-white/92">
-          <CardHeader className="space-y-3 pb-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <CardHeader className="space-y-3 pb-4 text-center">
+            <div className="flex flex-wrap items-center justify-center gap-3">
               <CardTitle className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Cause and Effect Worksheet</CardTitle>
               <Badge variant={isReadOnly ? "warning" : "success"}>{isReadOnly ? "Locked" : "Open"}</Badge>
             </div>
@@ -192,7 +192,7 @@ export function StudentWorksheet({ initialRoom, initialStudent, initialResponses
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50/50 px-3 py-2">
+            <div className="flex flex-wrap items-center justify-center gap-4 rounded-lg border border-blue-100 bg-blue-50/50 px-3 py-2 text-center">
               <p className="text-sm text-slate-700">
                 Completed {completion.completed} of {completion.total} items
               </p>
@@ -210,7 +210,7 @@ export function StudentWorksheet({ initialRoom, initialStudent, initialResponses
           </CardContent>
         </Card>
 
-        <div className="space-y-4">
+        <div className="w-full space-y-4">
           {items.map((item) => (
             <WorksheetCard
               key={item.itemNumber}
@@ -224,7 +224,7 @@ export function StudentWorksheet({ initialRoom, initialStudent, initialResponses
           ))}
         </div>
 
-        <div className="sticky bottom-3 z-10 flex justify-end">
+        <div className="sticky bottom-3 z-10 flex justify-center">
           <Button size="lg" onClick={submitWorksheet} disabled={isReadOnly || submitLoading}>
             {submitLoading && <Loader2 className="h-4 w-4 animate-spin" />}
             Submit

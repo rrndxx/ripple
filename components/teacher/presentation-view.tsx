@@ -201,9 +201,9 @@ export function PresentationView({ roomCode, initialStudentId, initialHideNames 
 
   return (
     <div className="min-h-screen px-4 py-4 sm:px-6 lg:px-8">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-4 text-center">
         <header className="rounded-xl border border-blue-100 bg-white/92 px-4 py-3 shadow-sm sm:px-5">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">Presentation Mode</h1>
             <span className="rounded bg-blue-700 px-3 py-1 text-sm font-semibold text-white">Room {roomCode}</span>
             <Button variant="outline" onClick={() => selectNext(-1)} disabled={!submittedStudents.length}>
@@ -224,7 +224,7 @@ export function PresentationView({ roomCode, initialStudentId, initialHideNames 
           </div>
         </header>
 
-        <main className="rounded-xl border border-blue-100 bg-white/92 p-4 shadow-sm sm:p-6">
+        <main className="rounded-xl border border-blue-100 bg-white/92 p-4 text-center shadow-sm sm:p-6">
           <div className="mb-5 border-b border-blue-100 pb-3">
             <p className="text-sm uppercase tracking-wide text-slate-500">Student</p>
             <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">

@@ -8,7 +8,7 @@ type StudentWorksheetViewProps = {
 
 export function StudentWorksheetView({ studentName, items }: StudentWorksheetViewProps) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 text-center">
       <header>
         <h2 className="text-xl font-bold text-zinc-900">{studentName}</h2>
         <p className="text-sm text-zinc-600">Submitted worksheet responses</p>

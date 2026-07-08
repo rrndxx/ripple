@@ -305,15 +305,15 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-6 px-4 py-6 sm:px-6 lg:px-8 text-center">
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="md:col-span-2 border-blue-100 bg-white/92">
-          <CardHeader>
+          <CardHeader className="items-center text-center">
             <CardTitle className="text-2xl font-extrabold tracking-tight text-slate-900">Room: {room.room_code}</CardTitle>
             <CardDescription>Live classroom monitor for cause and effect activity</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-2">
               <Badge variant={room.status === "active" ? "success" : "secondary"}>
                 {room.status === "active" ? "Activity Active" : "Activity Ended"}
               </Badge>
@@ -322,7 +322,7 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
               <Badge variant="secondary">{submittedStudents.length} Submitted</Badge>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap justify-center gap-2">
               <Button onClick={() => setIsTimerRunning(true)} disabled={remainingSeconds === 0 || room.status !== "active"}>
                 <Play className="h-4 w-4" /> Start
               </Button>
@@ -345,11 +345,11 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
         </Card>
 
         <Card className="border-blue-100 bg-white/92">
-          <CardHeader>
+          <CardHeader className="items-center text-center">
             <CardTitle>Timer</CardTitle>
             <CardDescription>{room.timer_minutes ? "Configured countdown" : "No timer configured"}</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="text-center">
             <p className="font-mono text-4xl font-bold tracking-wider text-slate-900">{formatTimer(remainingSeconds)}</p>
           </CardContent>
         </Card>
@@ -357,7 +357,7 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
 
       <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
         <Card className="border-blue-100 bg-white/92">
-          <CardHeader>
+          <CardHeader className="items-center text-center">
             <CardTitle>Students</CardTitle>
             <CardDescription>Join, typing, and submission status update instantly</CardDescription>
           </CardHeader>
@@ -388,7 +388,7 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
         </Card>
 
         <Card className="border-blue-100 bg-white/92">
-          <CardHeader>
+          <CardHeader className="items-center text-center">
             <CardTitle>Presentation Mode</CardTitle>
             <CardDescription>Choose and display student worksheets to class</CardDescription>
           </CardHeader>
@@ -405,7 +405,7 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
 
               <TabsContent value="manual" className="space-y-3">
                 <p className="text-sm text-slate-600">Select from submitted worksheets using previous and next controls.</p>
-                <div className="flex gap-2">
+                <div className="flex justify-center gap-2">
                   <Button variant="outline" onClick={() => selectNextStudent(-1)} disabled={!submittedStudents.length}>
                     Previous Student
                   </Button>
@@ -425,7 +425,7 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
 
             <Separator />
 
-            <div className="flex items-center justify-between rounded-md border border-blue-100 bg-blue-50/50 p-3">
+            <div className="flex items-center justify-center gap-3 rounded-md border border-blue-100 bg-blue-50/50 p-3">
               <span className="text-sm font-medium">Hide student names</span>
               <Switch checked={hideNames} onCheckedChange={setHideNames} />
             </div>
@@ -451,13 +451,13 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
 
       {showRealAnswers && (
         <Card className="border-teal-200 bg-teal-50/60">
-          <CardHeader>
+          <CardHeader className="items-center text-center">
             <CardTitle className="text-xl font-bold text-slate-900">Real Answers</CardTitle>
             <CardDescription>Answer key for paragraphs 5 to 9</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {REAL_ANSWER_KEY.map((item) => (
-              <div key={item.label} className="rounded-lg border border-teal-200 bg-white p-4">
+              <div key={item.label} className="rounded-lg border border-teal-200 bg-white p-4 text-center">
                 <p className="font-semibold text-slate-900">{item.label}</p>
                 <p className="mt-2 text-sm text-slate-700">
                   <span className="font-semibold">Cause:</span> {item.cause}
