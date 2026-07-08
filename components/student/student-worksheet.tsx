@@ -152,6 +152,23 @@ export function StudentWorksheet({ initialRoom, initialStudent, initialResponses
     try {
       await upsertResponses(student.id, items);
       await fetchJson(`/api/students/${student.id}/submit`, { method: "POST" });
+
+      const supabase = getBrowserSupabaseClient();
+      const submitChannel = supabase.channel(`room-events-${room.room_code}`);
+      submitChannel.subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          void submitChannel.send({
+            type: "broadcast",
+            event: "student_submitted",
+            payload: { studentId: student.id, roomCode: room.room_code },
+          });
+
+          window.setTimeout(() => {
+            submitChannel.unsubscribe();
+          }, 250);
+        }
+      });
+
       setStudent((current) => ({ ...current, submitted: true }));
     } finally {
       setSubmitLoading(false);
@@ -159,24 +176,24 @@ export function StudentWorksheet({ initialRoom, initialStudent, initialResponses
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f5ef] py-5 sm:py-8">
+    <div className="min-h-screen py-5 sm:py-8">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 sm:px-6">
-        <Card className="border-zinc-400">
+        <Card className="border-blue-100 bg-white/92">
           <CardHeader className="space-y-3 pb-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <CardTitle className="text-2xl sm:text-3xl">Cause and Effect Worksheet</CardTitle>
+              <CardTitle className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Cause and Effect Worksheet</CardTitle>
               <Badge variant={isReadOnly ? "warning" : "success"}>{isReadOnly ? "Locked" : "Open"}</Badge>
             </div>
             <CardDescription className="text-sm sm:text-base">
-              Student: <span className="font-semibold text-zinc-900">{student.name}</span> | Room: {room.room_code}
+              Student: <span className="font-semibold text-slate-900">{student.name}</span> | Room: {room.room_code}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-2">
-              <p className="text-sm text-zinc-700">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50/50 px-3 py-2">
+              <p className="text-sm text-slate-700">
                 Completed {completion.completed} of {completion.total} items
               </p>
-              <div className="flex items-center gap-2 text-sm text-zinc-600">
+              <div className="flex items-center gap-2 text-sm text-slate-600">
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 {lastSavedAt ? `Saved ${lastSavedAt.toLocaleTimeString()}` : "Autosave enabled"}
               </div>

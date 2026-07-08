@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fetchJson } from "@/lib/api";
+import { getBrowserSupabaseClient } from "@/lib/supabase";
 import type { Student } from "@/lib/types";
 
 export default function StudentJoinPage() {
@@ -29,6 +30,22 @@ export default function StudentJoinPage() {
         body: JSON.stringify({ name: name.trim() }),
       });
 
+      const supabase = getBrowserSupabaseClient();
+      const joinChannel = supabase.channel(`room-events-${normalizedCode}`);
+      joinChannel.subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          void joinChannel.send({
+            type: "broadcast",
+            event: "student_joined",
+            payload: { studentId: data.student.id, roomCode: normalizedCode },
+          });
+
+          window.setTimeout(() => {
+            joinChannel.unsubscribe();
+          }, 250);
+        }
+      });
+
       router.push(`/student/${data.student.id}`);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Unable to join room.");
@@ -38,11 +55,11 @@ export default function StudentJoinPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f5f1e8] px-4 py-10">
+    <div className="min-h-screen px-4 py-10">
       <div className="mx-auto w-full max-w-lg">
-        <Card className="border-zinc-400 shadow-md">
+        <Card className="border-blue-100 bg-white/90 shadow-lg">
           <CardHeader>
-            <CardTitle className="text-3xl">Join Classroom Activity</CardTitle>
+            <CardTitle className="text-3xl font-extrabold tracking-tight text-slate-900">Join Classroom Activity</CardTitle>
             <CardDescription>Enter your name and the 6-character room code.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -71,7 +88,7 @@ export default function StudentJoinPage() {
                 />
               </div>
 
-              {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
+              {errorMessage && <p className="rounded-md border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">{errorMessage}</p>}
 
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? "Joining..." : "Join"}

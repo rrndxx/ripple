@@ -169,15 +169,26 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
       })
       .subscribe();
 
+    const roomEventsChannel = supabase
+      .channel(`room-events-${room.room_code}`)
+      .on("broadcast", { event: "student_joined" }, () => {
+        void refreshRoom();
+      })
+      .on("broadcast", { event: "student_submitted" }, () => {
+        void refreshRoom();
+      })
+      .subscribe();
+
     return () => {
       roomChannel.unsubscribe();
       studentChannel.unsubscribe();
       typingChannel.unsubscribe();
+      roomEventsChannel.unsubscribe();
 
       Object.values(typingTimersRef.current).forEach((timer) => window.clearTimeout(timer));
       typingTimersRef.current = {};
     };
-  }, [hasTeacherAccess, refreshRoom, room.id]);
+  }, [hasTeacherAccess, refreshRoom, room.id, room.room_code]);
 
   useEffect(() => {
     if (!isTimerRunning) {
@@ -292,9 +303,9 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
       <div className="grid gap-4 md:grid-cols-3">
-        <Card className="md:col-span-2">
+        <Card className="md:col-span-2 border-blue-100 bg-white/92">
           <CardHeader>
-            <CardTitle className="text-2xl">Room: {room.room_code}</CardTitle>
+            <CardTitle className="text-2xl font-extrabold tracking-tight text-slate-900">Room: {room.room_code}</CardTitle>
             <CardDescription>Live classroom monitor for cause and effect activity</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -329,22 +340,22 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-blue-100 bg-white/92">
           <CardHeader>
             <CardTitle>Timer</CardTitle>
             <CardDescription>{room.timer_minutes ? "Configured countdown" : "No timer configured"}</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="font-mono text-4xl font-bold tracking-wider text-zinc-900">{formatTimer(remainingSeconds)}</p>
+            <p className="font-mono text-4xl font-bold tracking-wider text-slate-900">{formatTimer(remainingSeconds)}</p>
           </CardContent>
         </Card>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
-        <Card>
+        <Card className="border-blue-100 bg-white/92">
           <CardHeader>
             <CardTitle>Students</CardTitle>
-            <CardDescription>Submission status updates in realtime</CardDescription>
+            <CardDescription>Join, typing, and submission status update instantly</CardDescription>
           </CardHeader>
           <CardContent>
             <ScrollArea className="h-[460px] pr-3">
@@ -353,10 +364,10 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
                   <button
                     type="button"
                     key={student.id}
-                    className="flex w-full items-center justify-between rounded-md border border-zinc-300 bg-white px-3 py-2 text-left hover:bg-zinc-50"
+                    className="flex w-full items-center justify-between rounded-md border border-blue-100 bg-white px-3 py-2 text-left transition-colors hover:bg-blue-50/60"
                     onClick={() => openStudentWorksheet(student)}
                   >
-                    <span className="font-medium text-zinc-900">{student.name}</span>
+                    <span className="font-semibold text-slate-900">{student.name}</span>
                     {typingStudentIds[student.id] ? (
                       <Badge variant="secondary">Typing...</Badge>
                     ) : (
@@ -366,13 +377,13 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
                     )}
                   </button>
                 ))}
-                {!students.length && <p className="text-sm text-zinc-600">No students have joined yet.</p>}
+                {!students.length && <p className="text-sm text-slate-600">No students have joined yet.</p>}
               </div>
             </ScrollArea>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-blue-100 bg-white/92">
           <CardHeader>
             <CardTitle>Presentation Mode</CardTitle>
             <CardDescription>Choose and display student worksheets to class</CardDescription>
@@ -389,7 +400,7 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
               </TabsList>
 
               <TabsContent value="manual" className="space-y-3">
-                <p className="text-sm text-zinc-600">Select from submitted worksheets using previous and next controls.</p>
+                <p className="text-sm text-slate-600">Select from submitted worksheets using previous and next controls.</p>
                 <div className="flex gap-2">
                   <Button variant="outline" onClick={() => selectNextStudent(-1)} disabled={!submittedStudents.length}>
                     Previous Student
@@ -401,7 +412,7 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
               </TabsContent>
 
               <TabsContent value="random" className="space-y-3">
-                <p className="text-sm text-zinc-600">Randomly pick one submitted worksheet.</p>
+                <p className="text-sm text-slate-600">Randomly pick one submitted worksheet.</p>
                 <Button onClick={pickRandomPresentedStudent} disabled={!submittedStudents.length}>
                   Pick Random Worksheet
                 </Button>
@@ -410,7 +421,7 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
 
             <Separator />
 
-            <div className="flex items-center justify-between rounded-md border border-zinc-300 p-3">
+            <div className="flex items-center justify-between rounded-md border border-blue-100 bg-blue-50/50 p-3">
               <span className="text-sm font-medium">Hide student names</span>
               <Switch checked={hideNames} onCheckedChange={setHideNames} />
             </div>
@@ -432,7 +443,7 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
 
           {loadingWorksheet ? (
             <div className="flex h-64 items-center justify-center">
-              <Loader2 className="h-6 w-6 animate-spin text-zinc-600" />
+              <Loader2 className="h-6 w-6 animate-spin text-slate-500" />
             </div>
           ) : studentWorksheet ? (
             <ScrollArea className="h-[68vh] pr-3">

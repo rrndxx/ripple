@@ -200,12 +200,12 @@ export function PresentationView({ roomCode, initialStudentId, initialHideNames 
   }
 
   return (
-    <div className="min-h-screen bg-[#f3efe8] px-4 py-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen px-4 py-4 sm:px-6 lg:px-8">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
-        <header className="rounded-xl border border-zinc-400 bg-white px-4 py-3 shadow-sm sm:px-5">
+        <header className="rounded-xl border border-blue-100 bg-white/92 px-4 py-3 shadow-sm sm:px-5">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-bold text-zinc-900 sm:text-2xl">Presentation Mode</h1>
-            <span className="rounded bg-zinc-900 px-3 py-1 text-sm font-semibold text-white">Room {roomCode}</span>
+            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">Presentation Mode</h1>
+            <span className="rounded bg-blue-700 px-3 py-1 text-sm font-semibold text-white">Room {roomCode}</span>
             <Button variant="outline" onClick={() => selectNext(-1)} disabled={!submittedStudents.length}>
               Previous Student
             </Button>
@@ -224,10 +224,10 @@ export function PresentationView({ roomCode, initialStudentId, initialHideNames 
           </div>
         </header>
 
-        <main className="rounded-xl border border-zinc-500 bg-white p-4 shadow-sm sm:p-6">
-          <div className="mb-5 border-b border-zinc-300 pb-3">
-            <p className="text-sm uppercase tracking-wide text-zinc-500">Student</p>
-            <h2 className="text-2xl font-bold text-zinc-900 sm:text-3xl">
+        <main className="rounded-xl border border-blue-100 bg-white/92 p-4 shadow-sm sm:p-6">
+          <div className="mb-5 border-b border-blue-100 pb-3">
+            <p className="text-sm uppercase tracking-wide text-slate-500">Student</p>
+            <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
               {hideNames ? "Anonymous Student" : selectedStudent?.name ?? "No student selected"}
             </h2>
           </div>
@@ -236,7 +236,7 @@ export function PresentationView({ roomCode, initialStudentId, initialHideNames 
             {items.map((item) => (
               <WorksheetCard key={item.itemNumber} itemNumber={item.itemNumber} cause={item.cause} effect={item.effect} readOnly />
             ))}
-            {!items.length && <p className="text-zinc-600">No worksheet selected.</p>}
+            {!items.length && <p className="text-slate-600">No worksheet selected.</p>}
           </div>
         </main>
       </div>
