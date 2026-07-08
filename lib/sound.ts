@@ -7,7 +7,31 @@ type ToneConfig = {
   gain: number;
 };
 
+const SOUND_STORAGE_KEY = "cause_effect_sound_enabled";
+
 let audioCtx: AudioContext | null = null;
+
+export function isSoundEnabled() {
+  if (typeof window === "undefined") {
+    return true;
+  }
+
+  const value = window.localStorage.getItem(SOUND_STORAGE_KEY);
+  return value !== "false";
+}
+
+export function setSoundEnabled(enabled: boolean) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.localStorage.setItem(SOUND_STORAGE_KEY, String(enabled));
+  window.dispatchEvent(
+    new CustomEvent("sound-setting-changed", {
+      detail: { enabled },
+    }),
+  );
+}
 
 function getAudioContext() {
   if (typeof window === "undefined") {
@@ -22,6 +46,10 @@ function getAudioContext() {
 }
 
 async function playTone(config: ToneConfig) {
+  if (!isSoundEnabled()) {
+    return;
+  }
+
   const ctx = getAudioContext();
 
   if (!ctx) {

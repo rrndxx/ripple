@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Montserrat } from "next/font/google";
+import { SoundToggle } from "@/components/ui/sound-toggle";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -28,7 +29,10 @@ export default function RootLayout({
       lang="en"
       className={`${montserrat.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <SoundToggle />
+      </body>
     </html>
   );
 }
