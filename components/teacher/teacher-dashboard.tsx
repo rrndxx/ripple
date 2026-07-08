@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Lock, LockOpen, Pause, Play, Presentation, Square } from "lucide-react";
+import { CheckCircle2, Loader2, Lock, LockOpen, Pause, Play, Presentation, Square } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,8 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StudentWorksheetView } from "@/components/teacher/student-worksheet-view";
 import { fetchJson } from "@/lib/api";
+import { REAL_ANSWER_KEY } from "@/lib/answer-key";
+import { launchConfetti } from "@/lib/confetti";
 import { getBrowserSupabaseClient } from "@/lib/supabase";
 import { resolveTeacherAccess } from "@/lib/teacher-access";
 import type { CauseEffectItem, ResponseRow, Room, Student } from "@/lib/types";
@@ -64,6 +66,7 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
   const [presentationMode, setPresentationMode] = useState<PresentationMode>("manual");
   const [presentedStudentId, setPresentedStudentId] = useState<string | null>(null);
   const [hideNames, setHideNames] = useState(false);
+  const [showRealAnswers, setShowRealAnswers] = useState(false);
   const [hasTeacherAccess, setHasTeacherAccess] = useState(false);
   const [teacherAccessReady, setTeacherAccessReady] = useState(false);
   const [typingStudentIds, setTypingStudentIds] = useState<Record<string, boolean>>({});
@@ -176,6 +179,7 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
       })
       .on("broadcast", { event: "student_submitted" }, () => {
         void refreshRoom();
+        void launchConfetti();
       })
       .subscribe();
 
@@ -429,9 +433,43 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
             <Button className="w-full" onClick={openPresentationWindow} disabled={!studentWorksheet}>
               <Presentation className="h-4 w-4" /> Present
             </Button>
+
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={async () => {
+                setShowRealAnswers((current) => !current);
+                await launchConfetti();
+              }}
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              {showRealAnswers ? "Hide Real Answers" : "Show Real Answers"}
+            </Button>
           </CardContent>
         </Card>
       </div>
+
+      {showRealAnswers && (
+        <Card className="border-teal-200 bg-teal-50/60">
+          <CardHeader>
+            <CardTitle className="text-xl font-bold text-slate-900">Real Answers</CardTitle>
+            <CardDescription>Answer key for paragraphs 5 to 9</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {REAL_ANSWER_KEY.map((item) => (
+              <div key={item.label} className="rounded-lg border border-teal-200 bg-white p-4">
+                <p className="font-semibold text-slate-900">{item.label}</p>
+                <p className="mt-2 text-sm text-slate-700">
+                  <span className="font-semibold">Cause:</span> {item.cause}
+                </p>
+                <p className="mt-1 text-sm text-slate-700">
+                  <span className="font-semibold">Effect:</span> {item.effect}
+                </p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       <Dialog open={Boolean(activeStudentId)} onOpenChange={(isOpen) => !isOpen && setActiveStudentId(null)}>
         <DialogTrigger className="hidden" />
