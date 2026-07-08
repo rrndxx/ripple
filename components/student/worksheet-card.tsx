@@ -39,7 +39,7 @@ export function WorksheetCard({
         </div>
 
         <div className="flex items-center justify-center text-4xl font-bold text-black" aria-hidden="true">
-          ->
+          &rarr;
         </div>
 
         <div className="flex h-full flex-col rounded-md border-[3px] border-black bg-white p-3">

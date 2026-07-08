@@ -62,12 +62,12 @@ export default function Home() {
           <CardContent className="space-y-4">
             <div className="rounded-lg border border-zinc-300 bg-zinc-50 p-4">
               <p className="text-sm text-zinc-700">Teacher Flow</p>
-              <p className="text-sm text-zinc-600">Create room -> Start activity -> Monitor live submissions -> Present responses</p>
+              <p className="text-sm text-zinc-600">Create room &rarr; Start activity &rarr; Monitor live submissions &rarr; Present responses</p>
             </div>
 
             <div className="rounded-lg border border-zinc-300 bg-zinc-50 p-4">
               <p className="text-sm text-zinc-700">Student Flow</p>
-              <p className="text-sm text-zinc-600">Join with name + room code -> Fill worksheet -> Submit</p>
+              <p className="text-sm text-zinc-600">Join with name + room code &rarr; Fill worksheet &rarr; Submit</p>
             </div>
 
             <Link href="/student" className="inline-flex text-sm font-semibold text-zinc-900 underline-offset-4 hover:underline">

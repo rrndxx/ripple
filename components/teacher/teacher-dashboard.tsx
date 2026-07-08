@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Lock, LockOpen, Pause, Play, Presentation, Square } from "lucide-react";
 
@@ -66,6 +66,24 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
 
   const submittedStudents = useMemo(() => students.filter((student) => student.submitted), [students]);
 
+  const refreshRoom = useCallback(async () => {
+    const data = await fetchJson<{ room: Room; students: Student[] }>(`/api/rooms/${room.room_code}`);
+    setRoom(data.room);
+    setStudents(data.students);
+  }, [room.room_code]);
+
+  const updateRoomState = useCallback(
+    async (updates: { locked?: boolean; status?: "active" | "ended" }) => {
+      const data = await fetchJson<{ room: Room }>(`/api/rooms/${room.room_code}/state`, {
+        method: "PATCH",
+        body: JSON.stringify(updates),
+      });
+
+      setRoom(data.room);
+    },
+    [room.room_code],
+  );
+
   useEffect(() => {
     const supabase = getBrowserSupabaseClient();
 
@@ -95,44 +113,29 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
       roomChannel.unsubscribe();
       studentChannel.unsubscribe();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room.id]);
+  }, [refreshRoom, room.id]);
 
   useEffect(() => {
     if (!isTimerRunning) {
       return;
     }
 
-    if (remainingSeconds <= 0) {
-      setIsTimerRunning(false);
-      if (room.locked) {
-        return;
-      }
-      void updateRoomState({ locked: true });
-      return;
-    }
-
     const timer = window.setInterval(() => {
-      setRemainingSeconds((current) => current - 1);
+      setRemainingSeconds((current) => {
+        if (current <= 1) {
+          setIsTimerRunning(false);
+          if (!room.locked && room.lock_after_timer_ends) {
+            void updateRoomState({ locked: true });
+          }
+          return 0;
+        }
+
+        return current - 1;
+      });
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [isTimerRunning, remainingSeconds, room.locked]);
-
-  async function refreshRoom() {
-    const data = await fetchJson<{ room: Room; students: Student[] }>(`/api/rooms/${room.room_code}`);
-    setRoom(data.room);
-    setStudents(data.students);
-  }
-
-  async function updateRoomState(updates: { locked?: boolean; status?: "active" | "ended" }) {
-    const data = await fetchJson<{ room: Room }>(`/api/rooms/${room.room_code}/state`, {
-      method: "PATCH",
-      body: JSON.stringify(updates),
-    });
-
-    setRoom(data.room);
-  }
+  }, [isTimerRunning, room.locked, room.lock_after_timer_ends, updateRoomState]);
 
   async function openStudentWorksheet(student: Student) {
     setLoadingWorksheet(true);

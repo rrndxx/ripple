@@ -57,21 +57,39 @@ export function PresentationView({ roomCode, initialStudentId, initialHideNames 
   }, [roomCode, selectedStudentId]);
 
   useEffect(() => {
-    void loadRoom();
+    const id = window.setTimeout(() => {
+      void loadRoom();
+    }, 0);
+
+    return () => window.clearTimeout(id);
   }, [loadRoom]);
 
   useEffect(() => {
     if (!selectedStudentId) {
-      setItems([]);
-      return;
+      const id = window.setTimeout(() => {
+        setItems([]);
+      }, 0);
+
+      return () => window.clearTimeout(id);
     }
+
+    let cancelled = false;
 
     async function loadStudent() {
       const data = await fetchJson<{ room: Room; student: Student; responses: ResponseRow[] }>(`/api/students/${selectedStudentId}`);
-      setItems(toWorksheetItems(data.responses, data.room.number_of_items));
+      if (!cancelled) {
+        setItems(toWorksheetItems(data.responses, data.room.number_of_items));
+      }
     }
 
-    void loadStudent();
+    const id = window.setTimeout(() => {
+      void loadStudent();
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(id);
+    };
   }, [selectedStudentId]);
 
   useEffect(() => {

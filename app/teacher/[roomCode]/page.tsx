@@ -9,7 +9,7 @@ export default async function TeacherRoomPage(props: PageProps<"/teacher/[roomCo
 
   const { data: room } = await supabase
     .from("rooms")
-    .select("id, room_code, status, number_of_items, timer_minutes, locked, created_at")
+    .select("id, room_code, status, number_of_items, timer_minutes, lock_after_timer_ends, locked, created_at")
     .eq("room_code", roomCode.toUpperCase())
     .maybeSingle();
 

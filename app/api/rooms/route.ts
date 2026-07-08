@@ -31,7 +31,7 @@ export async function POST(request: Request) {
         locked: false,
         lock_after_timer_ends: Boolean(body.lockAfterTimerEnds),
       })
-      .select("id, room_code, status, number_of_items, timer_minutes, locked, created_at")
+      .select("id, room_code, status, number_of_items, timer_minutes, lock_after_timer_ends, locked, created_at")
       .single();
 
     if (!error) {

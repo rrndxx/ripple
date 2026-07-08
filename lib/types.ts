@@ -6,6 +6,7 @@ export type Room = {
   status: RoomStatus;
   number_of_items: number;
   timer_minutes: number | null;
+  lock_after_timer_ends: boolean;
   locked: boolean;
   created_at: string;
 };

@@ -31,7 +31,7 @@ export async function PATCH(request: Request, context: RouteContext<"/api/rooms/
     .from("rooms")
     .update(updates)
     .eq("room_code", roomCode.toUpperCase())
-    .select("id, room_code, status, number_of_items, timer_minutes, locked, created_at")
+    .select("id, room_code, status, number_of_items, timer_minutes, lock_after_timer_ends, locked, created_at")
     .maybeSingle();
 
   if (error) {

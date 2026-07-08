@@ -8,7 +8,7 @@ export async function GET(_: Request, context: RouteContext<"/api/rooms/[roomCod
 
   const { data: room, error: roomError } = await supabase
     .from("rooms")
-    .select("id, room_code, status, number_of_items, timer_minutes, locked, created_at")
+    .select("id, room_code, status, number_of_items, timer_minutes, lock_after_timer_ends, locked, created_at")
     .eq("room_code", roomCode.toUpperCase())
     .maybeSingle();
 
