@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_ITEMS, MAX_ITEMS, MIN_ITEMS } from "@/lib/constants";
 import { fetchJson } from "@/lib/api";
-import { generateTeacherToken, saveTeacherToken } from "@/lib/teacher-access";
+import { generateTeacherToken, saveTeacherToken, teacherStorageKey } from "@/lib/teacher-access";
 import { launchConfetti } from "@/lib/confetti";
 import { playClickSound, playErrorSound, playSuccessSound } from "@/lib/sound";
 import type { Room } from "@/lib/types";
@@ -33,6 +33,8 @@ export default function Home() {
   const [lockAfterTimerEnds, setLockAfterTimerEnds] = useState(true);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [rejoinCode, setRejoinCode] = useState("");
+  const [rejoinLoading, setRejoinLoading] = useState(false);
 
   const normalizedItems = useMemo(() => Math.max(MIN_ITEMS, Math.min(MAX_ITEMS, items)), [items]);
 
@@ -83,6 +85,36 @@ export default function Home() {
       setErrorMessage(error instanceof Error ? error.message : "Unable to create room.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function rejoinRoom(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage(null);
+    setRejoinLoading(true);
+
+    try {
+      const normalizedCode = rejoinCode.trim().toUpperCase();
+
+      if (!normalizedCode || normalizedCode.length !== 6) {
+        setErrorMessage("Enter a valid 6-character room code.");
+        await playErrorSound();
+        return;
+      }
+
+      await fetchJson(`/api/rooms/${normalizedCode}`);
+
+      const storedToken = localStorage.getItem(teacherStorageKey(normalizedCode));
+      const teacherToken = storedToken ?? generateTeacherToken();
+      saveTeacherToken(normalizedCode, teacherToken);
+
+      await playSuccessSound();
+      router.push(`/teacher/${normalizedCode}?t=${teacherToken}`);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Unable to rejoin room.");
+      await playErrorSound();
+    } finally {
+      setRejoinLoading(false);
     }
   }
 
@@ -191,6 +223,27 @@ export default function Home() {
                   {loading ? "Creating Room..." : "Create Room"}
                 </Button>
               </form>
+            </CardContent>
+            <CardContent className="pt-0">
+              <div className="mx-auto w-full max-w-md">
+                <div className="my-4 h-px w-full bg-blue-100" />
+                <form className="space-y-3" onSubmit={rejoinRoom}>
+                  <div className="space-y-2 text-left">
+                    <Label htmlFor="rejoin-code">Rejoin Existing Room</Label>
+                    <Input
+                      id="rejoin-code"
+                      placeholder="X8M4QK"
+                      value={rejoinCode}
+                      onChange={(event) => setRejoinCode(event.target.value.toUpperCase())}
+                      maxLength={6}
+                      required
+                    />
+                  </div>
+                  <Button type="submit" variant="secondary" className="w-full" disabled={rejoinLoading}>
+                    {rejoinLoading ? "Rejoining..." : "Rejoin Room"}
+                  </Button>
+                </form>
+              </div>
             </CardContent>
           </Card>
         )}

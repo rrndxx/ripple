@@ -64,7 +64,7 @@ export default function StudentJoinPage() {
         <Card className="animate-rise-in border-blue-100 bg-white/90 shadow-lg">
           <CardHeader className="items-center text-center">
             <CardTitle className="text-3xl font-extrabold tracking-tight text-slate-900">Join</CardTitle>
-            <CardDescription>Enter your name and the 6-character room code.</CardDescription>
+            <CardDescription>Enter your name and the 6-character room code to continue.</CardDescription>
           </CardHeader>
           <CardContent className="flex justify-center">
             <form className="w-full max-w-md space-y-4 text-center" onSubmit={onJoin}>

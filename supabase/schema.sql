@@ -30,6 +30,7 @@ create table if not exists public.responses (
 );
 
 create index if not exists students_room_id_idx on public.students(room_id);
+create unique index if not exists students_room_id_name_ci_uniq on public.students(room_id, lower(name));
 create index if not exists responses_student_id_idx on public.responses(student_id);
 
 create or replace function public.set_updated_at()
