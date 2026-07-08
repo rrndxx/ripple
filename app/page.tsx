@@ -81,12 +81,11 @@ export default function Home() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden px-4 py-10 sm:px-6">
-      <main className="mx-auto h-full w-full max-w-3xl space-y-6 text-center">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
+      <main className="w-full max-w-3xl space-y-6 text-center">
         <Card className="border-blue-100 bg-white/92">
           <CardHeader className="items-center text-center">
-            <CardTitle className="text-3xl font-extrabold tracking-tight text-slate-900">Cause and Effect Classroom</CardTitle>
-            <CardDescription>Choose your role</CardDescription>
+            <CardTitle className="text-3xl font-extrabold tracking-tight text-slate-900">Role</CardTitle>
           </CardHeader>
           <CardContent className="flex justify-center">
             <div className="grid w-full max-w-xl grid-cols-2 gap-4">

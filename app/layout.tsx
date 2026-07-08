@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Cause and Effect Classroom",
+  title: "Smart Session 1",
   description: "Realtime classroom worksheet tool for cause and effect reading activities.",
 };
 
