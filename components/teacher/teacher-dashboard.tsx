@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Loader2, Lock, LockOpen, Pause, Play, Presentation, Square } from "lucide-react";
+import { CheckCircle2, Loader2, Lock, LockOpen, Pause, Play, Presentation, Square } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { FloatingBackButton } from "@/components/ui/floating-back-button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
@@ -307,18 +308,9 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-6 px-4 py-6 sm:px-6 lg:px-8 text-center">
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card className="animate-rise-in md:col-span-2 border-blue-100 bg-white/92">
+      <div className="grid w-full gap-4 md:grid-cols-12 md:grid-rows-[minmax(18rem,18rem)_minmax(35rem,35rem)]">
+        <Card className="animate-rise-in border-blue-100 bg-white/92 md:col-span-8 md:row-span-1">
           <CardHeader className="items-center text-center">
-            <Button
-              variant="ghost"
-              onClick={() => {
-                void playClickSound();
-                router.push("/");
-              }}
-            >
-              <ArrowLeft className="h-4 w-4" /> Back
-            </Button>
             <CardTitle className="text-2xl font-extrabold tracking-tight text-slate-900">Room: {room.room_code}</CardTitle>
             <CardDescription>Live classroom monitor for cause and effect activity</CardDescription>
           </CardHeader>
@@ -384,7 +376,7 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
           </CardContent>
         </Card>
 
-        <Card className="animate-rise-in border-blue-100 bg-white/92">
+        <Card className="animate-rise-in border-blue-100 bg-white/92 md:col-span-4 md:row-span-1">
           <CardHeader className="items-center text-center">
             <CardTitle>Timer</CardTitle>
             <CardDescription>{room.timer_minutes ? "Configured countdown" : "No timer configured"}</CardDescription>
@@ -393,16 +385,13 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
             <p className="font-mono text-4xl font-bold tracking-wider text-slate-900">{formatTimer(remainingSeconds)}</p>
           </CardContent>
         </Card>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
-        <Card className="animate-rise-in border-blue-100 bg-white/92">
+        <Card className="animate-rise-in border-blue-100 bg-white/92 md:col-span-7 md:row-span-1">
           <CardHeader className="items-center text-center">
             <CardTitle>Students</CardTitle>
             <CardDescription>Join, typing, and submission status update instantly</CardDescription>
           </CardHeader>
-          <CardContent>
-            <ScrollArea className="h-[460px] pr-3">
+          <CardContent className="h-[calc(100%-6rem)]">
+            <ScrollArea className="h-full pr-3">
               <div className="space-y-2">
                 {students.map((student) => (
                   <button
@@ -427,7 +416,7 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
           </CardContent>
         </Card>
 
-        <Card className="animate-rise-in border-blue-100 bg-white/92">
+        <Card className="animate-rise-in border-blue-100 bg-white/92 md:col-span-5 md:row-span-1">
           <CardHeader className="items-center text-center">
             <CardTitle>Presentation Mode</CardTitle>
             <CardDescription>Choose and display student worksheets to class</CardDescription>
@@ -538,6 +527,13 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
           ) : null}
         </DialogContent>
       </Dialog>
+
+      <FloatingBackButton
+        onClick={() => {
+          void playClickSound();
+          router.push("/");
+        }}
+      />
     </div>
   );
 }

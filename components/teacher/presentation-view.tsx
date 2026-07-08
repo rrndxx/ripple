@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Maximize, Minimize } from "lucide-react";
+import { Maximize, Minimize } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FloatingBackButton } from "@/components/ui/floating-back-button";
 import { WorksheetCard } from "@/components/student/worksheet-card";
 import { fetchJson } from "@/lib/api";
 import { playClickSound } from "@/lib/sound";
@@ -167,14 +168,11 @@ export function PresentationView({ roomCode, initialStudentId, initialHideNames 
               Open Presentation Mode from the teacher dashboard or use the full teacher link that includes the session key.
             </CardContent>
             <CardContent className="pt-0">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  void playClickSound();
-                  router.push("/");
-                }}
-              >
-                <ArrowLeft className="h-4 w-4" /> Back Home
+              <Button variant="outline" onClick={() => {
+                void playClickSound();
+                router.push("/");
+              }}>
+                Back Home
               </Button>
             </CardContent>
           </Card>
@@ -218,15 +216,6 @@ export function PresentationView({ roomCode, initialStudentId, initialHideNames 
       <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-4 text-center">
         <header className="animate-rise-in rounded-xl border border-blue-100 bg-white/92 px-4 py-3 shadow-sm sm:px-5">
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <Button
-              variant="ghost"
-              onClick={() => {
-                void playClickSound();
-                router.push(`/teacher/${roomCode}`);
-              }}
-            >
-              <ArrowLeft className="h-4 w-4" /> Back
-            </Button>
             <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">Presentation Mode</h1>
             <span className="rounded bg-blue-700 px-3 py-1 text-sm font-semibold text-white">Room {roomCode}</span>
             <Button
@@ -296,6 +285,13 @@ export function PresentationView({ roomCode, initialStudentId, initialHideNames 
           </div>
         </main>
       </div>
+
+      <FloatingBackButton
+        onClick={() => {
+          void playClickSound();
+          router.push(`/teacher/${roomCode}`);
+        }}
+      />
     </div>
   );
 }

@@ -2,10 +2,10 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { FloatingBackButton } from "@/components/ui/floating-back-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fetchJson } from "@/lib/api";
@@ -68,17 +68,6 @@ export default function StudentJoinPage() {
           </CardHeader>
           <CardContent className="flex justify-center">
             <form className="w-full max-w-md space-y-4 text-center" onSubmit={onJoin}>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  void playClickSound();
-                  router.push("/");
-                }}
-              >
-                <ArrowLeft className="h-4 w-4" /> Back
-              </Button>
-
               <div className="space-y-2 text-left">
                 <Label htmlFor="name">Name</Label>
                 <Input
@@ -112,6 +101,13 @@ export default function StudentJoinPage() {
           </CardContent>
         </Card>
       </div>
+
+      <FloatingBackButton
+        onClick={() => {
+          void playClickSound();
+          router.push("/");
+        }}
+      />
     </div>
   );
 }

@@ -2,10 +2,11 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, GraduationCap, LockKeyhole, SquarePen } from "lucide-react";
+import { GraduationCap, LockKeyhole, SquarePen } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { FloatingBackButton } from "@/components/ui/floating-back-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -126,19 +127,6 @@ export default function Home() {
             </CardHeader>
             <CardContent className="flex justify-center">
               <form className="w-full max-w-md space-y-4 text-center" onSubmit={unlockTeacher}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => {
-                    setMode(null);
-                    setTeacherPassword("");
-                    setPasswordError(null);
-                    void playClickSound();
-                  }}
-                >
-                  <ArrowLeft className="h-4 w-4" /> Back
-                </Button>
-
                 <div className="space-y-2 text-left">
                   <Label htmlFor="teacher-password">Password</Label>
                   <Input
@@ -168,19 +156,6 @@ export default function Home() {
             </CardHeader>
             <CardContent className="flex justify-center">
               <form className="w-full max-w-md space-y-4 text-center" onSubmit={createRoom}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => {
-                    setTeacherUnlocked(false);
-                    setTeacherPassword("");
-                    setErrorMessage(null);
-                    void playClickSound();
-                  }}
-                >
-                  <ArrowLeft className="h-4 w-4" /> Back
-                </Button>
-
                 <div className="space-y-2 text-left">
                   <Label htmlFor="items">Number of Cause and Effect Items</Label>
                   <Input
@@ -220,6 +195,23 @@ export default function Home() {
           </Card>
         )}
       </main>
+
+      {mode === "teacher" && (
+        <FloatingBackButton
+          onClick={() => {
+            if (teacherUnlocked) {
+              setTeacherUnlocked(false);
+              setTeacherPassword("");
+              setErrorMessage(null);
+            } else {
+              setMode(null);
+              setTeacherPassword("");
+              setPasswordError(null);
+            }
+            void playClickSound();
+          }}
+        />
+      )}
     </div>
   );
 }

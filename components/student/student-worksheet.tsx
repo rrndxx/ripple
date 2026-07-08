@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { Loader2, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
 import { WorksheetCard } from "@/components/student/worksheet-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { FloatingBackButton } from "@/components/ui/floating-back-button";
 import { fetchJson, upsertResponses } from "@/lib/api";
 import { launchConfetti } from "@/lib/confetti";
 import { playClickSound, playSuccessSound } from "@/lib/sound";
@@ -186,23 +187,11 @@ export function StudentWorksheet({ initialRoom, initialStudent, initialResponses
       <div className="mx-auto flex w-full max-w-5xl flex-col items-center justify-center gap-5 px-4 sm:px-6">
         <Card className="animate-rise-in border-blue-100 bg-white/92">
           <CardHeader className="space-y-3 pb-4 text-center">
-            <div className="flex justify-center">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  void playClickSound();
-                  router.push("/student");
-                }}
-              >
-                <ArrowLeft className="h-4 w-4" /> Back
-              </Button>
-            </div>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <CardTitle className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{student.name}</CardTitle>
+              <CardTitle className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Cause and Effect Worksheet</CardTitle>
             </div>
             <CardDescription className="text-sm sm:text-base">
-              Student: <span className="font-semibold text-slate-900"></span> | Room: {room.room_code}
+              Student: <span className="font-semibold text-slate-900">{student.name}</span> | Room: {room.room_code}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -245,6 +234,13 @@ export function StudentWorksheet({ initialRoom, initialStudent, initialResponses
           </Button>
         </div>
       </div>
+
+      <FloatingBackButton
+        onClick={() => {
+          void playClickSound();
+          router.push("/student");
+        }}
+      />
     </div>
   );
 }
