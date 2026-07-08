@@ -43,9 +43,13 @@ export function PresentationView({ roomCode, initialStudentId, initialHideNames 
   const [teacherAccessReady, setTeacherAccessReady] = useState(false);
 
   useEffect(() => {
-    const access = resolveTeacherAccess(roomCode);
-    setHasTeacherAccess(access.authorized);
-    setTeacherAccessReady(true);
+    const id = window.setTimeout(() => {
+      const access = resolveTeacherAccess(roomCode);
+      setHasTeacherAccess(access.authorized);
+      setTeacherAccessReady(true);
+    }, 0);
+
+    return () => window.clearTimeout(id);
   }, [roomCode]);
 
   const selectedStudent = useMemo(

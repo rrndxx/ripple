@@ -72,9 +72,13 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
   const submittedStudents = useMemo(() => students.filter((student) => student.submitted), [students]);
 
   useEffect(() => {
-    const access = resolveTeacherAccess(room.room_code);
-    setHasTeacherAccess(access.authorized);
-    setTeacherAccessReady(true);
+    const id = window.setTimeout(() => {
+      const access = resolveTeacherAccess(room.room_code);
+      setHasTeacherAccess(access.authorized);
+      setTeacherAccessReady(true);
+    }, 0);
+
+    return () => window.clearTimeout(id);
   }, [room.room_code]);
 
   const refreshRoom = useCallback(async () => {
