@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Save } from "lucide-react";
+import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { useRouter } from "next/navigation";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
 import { WorksheetCard } from "@/components/student/worksheet-card";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { fetchJson, upsertResponses } from "@/lib/api";
 import { launchConfetti } from "@/lib/confetti";
+import { playClickSound, playSuccessSound } from "@/lib/sound";
 import { getBrowserSupabaseClient } from "@/lib/supabase";
 import type { CauseEffectItem, ResponseRow, Room, Student } from "@/lib/types";
 
@@ -36,6 +38,7 @@ function mapResponsesToItems(numberOfItems: number, responses: ResponseRow[]) {
 }
 
 export function StudentWorksheet({ initialRoom, initialStudent, initialResponses }: StudentWorksheetProps) {
+  const router = useRouter();
   const [room, setRoom] = useState(initialRoom);
   const [student, setStudent] = useState(initialStudent);
   const [items, setItems] = useState<CauseEffectItem[]>(() => mapResponsesToItems(initialRoom.number_of_items, initialResponses));
@@ -171,6 +174,7 @@ export function StudentWorksheet({ initialRoom, initialStudent, initialResponses
       });
 
       await launchConfetti();
+      await playSuccessSound();
 
       setStudent((current) => ({ ...current, submitted: true }));
     } finally {
@@ -180,9 +184,21 @@ export function StudentWorksheet({ initialRoom, initialStudent, initialResponses
 
   return (
     <div className="min-h-screen py-5 sm:py-8">
-      <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-5 px-4 sm:px-6">
-        <Card className="border-blue-100 bg-white/92">
+      <div className="mx-auto flex w-full max-w-5xl flex-col items-center justify-center gap-5 px-4 sm:px-6">
+        <Card className="animate-rise-in border-blue-100 bg-white/92">
           <CardHeader className="space-y-3 pb-4 text-center">
+            <div className="flex justify-center">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  void playClickSound();
+                  router.push("/student");
+                }}
+              >
+                <ArrowLeft className="h-4 w-4" /> Back
+              </Button>
+            </div>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <CardTitle className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Cause and Effect Worksheet</CardTitle>
               <Badge variant={isReadOnly ? "warning" : "success"}>{isReadOnly ? "Locked" : "Open"}</Badge>

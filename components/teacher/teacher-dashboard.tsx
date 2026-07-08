@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Loader2, Lock, LockOpen, Pause, Play, Presentation, Square } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Loader2, Lock, LockOpen, Pause, Play, Presentation, Square } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { StudentWorksheetView } from "@/components/teacher/student-worksheet-vie
 import { fetchJson } from "@/lib/api";
 import { REAL_ANSWER_KEY } from "@/lib/answer-key";
 import { launchConfetti } from "@/lib/confetti";
+import { playClickSound } from "@/lib/sound";
 import { getBrowserSupabaseClient } from "@/lib/supabase";
 import { resolveTeacherAccess } from "@/lib/teacher-access";
 import type { CauseEffectItem, ResponseRow, Room, Student } from "@/lib/types";
@@ -307,8 +308,17 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-6 px-4 py-6 sm:px-6 lg:px-8 text-center">
       <div className="grid gap-4 md:grid-cols-3">
-        <Card className="md:col-span-2 border-blue-100 bg-white/92">
+        <Card className="animate-rise-in md:col-span-2 border-blue-100 bg-white/92">
           <CardHeader className="items-center text-center">
+            <Button
+              variant="ghost"
+              onClick={() => {
+                void playClickSound();
+                router.push("/");
+              }}
+            >
+              <ArrowLeft className="h-4 w-4" /> Back
+            </Button>
             <CardTitle className="text-2xl font-extrabold tracking-tight text-slate-900">Room: {room.room_code}</CardTitle>
             <CardDescription>Live classroom monitor for cause and effect activity</CardDescription>
           </CardHeader>
@@ -323,28 +333,58 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
             </div>
 
             <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={() => setIsTimerRunning(true)} disabled={remainingSeconds === 0 || room.status !== "active"}>
+              <Button
+                onClick={() => {
+                  setIsTimerRunning(true);
+                  void playClickSound();
+                }}
+                disabled={remainingSeconds === 0 || room.status !== "active"}
+              >
                 <Play className="h-4 w-4" /> Start
               </Button>
-              <Button variant="secondary" onClick={() => setIsTimerRunning(false)}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setIsTimerRunning(false);
+                  void playClickSound();
+                }}
+              >
                 <Pause className="h-4 w-4" /> Pause
               </Button>
-              <Button variant="outline" onClick={() => updateRoomState({ locked: !room.locked })}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  void updateRoomState({ locked: !room.locked });
+                  void playClickSound();
+                }}
+              >
                 {room.locked ? <LockOpen className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
                 {room.locked ? "Unlock" : "Lock"}
               </Button>
-              <Button variant="outline" onClick={() => updateRoomState({ status: room.status === "active" ? "ended" : "active" })}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  void updateRoomState({ status: room.status === "active" ? "ended" : "active" });
+                  void playClickSound();
+                }}
+              >
                 <Square className="h-4 w-4" />
                 {room.status === "active" ? "End Activity" : "Reopen Activity"}
               </Button>
-              <Button variant="secondary" onClick={() => router.refresh()}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  router.refresh();
+                  void playClickSound();
+                }}
+              >
                 Refresh
               </Button>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-blue-100 bg-white/92">
+        <Card className="animate-rise-in border-blue-100 bg-white/92">
           <CardHeader className="items-center text-center">
             <CardTitle>Timer</CardTitle>
             <CardDescription>{room.timer_minutes ? "Configured countdown" : "No timer configured"}</CardDescription>
@@ -356,7 +396,7 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
-        <Card className="border-blue-100 bg-white/92">
+        <Card className="animate-rise-in border-blue-100 bg-white/92">
           <CardHeader className="items-center text-center">
             <CardTitle>Students</CardTitle>
             <CardDescription>Join, typing, and submission status update instantly</CardDescription>
@@ -387,7 +427,7 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
           </CardContent>
         </Card>
 
-        <Card className="border-blue-100 bg-white/92">
+        <Card className="animate-rise-in border-blue-100 bg-white/92">
           <CardHeader className="items-center text-center">
             <CardTitle>Presentation Mode</CardTitle>
             <CardDescription>Choose and display student worksheets to class</CardDescription>
@@ -430,7 +470,14 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
               <Switch checked={hideNames} onCheckedChange={setHideNames} />
             </div>
 
-            <Button className="w-full" onClick={openPresentationWindow} disabled={!studentWorksheet}>
+            <Button
+              className="w-full"
+              onClick={() => {
+                openPresentationWindow();
+                void playClickSound();
+              }}
+              disabled={!studentWorksheet}
+            >
               <Presentation className="h-4 w-4" /> Present
             </Button>
 
@@ -439,6 +486,7 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
               className="w-full"
               onClick={async () => {
                 setShowRealAnswers((current) => !current);
+                await playClickSound();
                 await launchConfetti();
               }}
             >
@@ -450,7 +498,7 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
       </div>
 
       {showRealAnswers && (
-        <Card className="border-teal-200 bg-teal-50/60">
+        <Card className="animate-rise-in border-teal-200 bg-teal-50/60">
           <CardHeader className="items-center text-center">
             <CardTitle className="text-xl font-bold text-slate-900">Real Answers</CardTitle>
             <CardDescription>Answer key for paragraphs 5 to 9</CardDescription>
