@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Lock, LockOpen, Pause, Play, Presentation, Square } from "lucide-react";
 
@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StudentWorksheetView } from "@/components/teacher/student-worksheet-view";
 import { fetchJson } from "@/lib/api";
 import { getBrowserSupabaseClient } from "@/lib/supabase";
+import { resolveTeacherAccess } from "@/lib/teacher-access";
 import type { CauseEffectItem, ResponseRow, Room, Student } from "@/lib/types";
 
 type TeacherDashboardProps = {
@@ -63,8 +64,18 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
   const [presentationMode, setPresentationMode] = useState<PresentationMode>("manual");
   const [presentedStudentId, setPresentedStudentId] = useState<string | null>(null);
   const [hideNames, setHideNames] = useState(false);
+  const [hasTeacherAccess, setHasTeacherAccess] = useState(false);
+  const [teacherAccessReady, setTeacherAccessReady] = useState(false);
+  const [typingStudentIds, setTypingStudentIds] = useState<Record<string, boolean>>({});
+  const typingTimersRef = useRef<Record<string, number>>({});
 
   const submittedStudents = useMemo(() => students.filter((student) => student.submitted), [students]);
+
+  useEffect(() => {
+    const access = resolveTeacherAccess(room.room_code);
+    setHasTeacherAccess(access.authorized);
+    setTeacherAccessReady(true);
+  }, [room.room_code]);
 
   const refreshRoom = useCallback(async () => {
     const data = await fetchJson<{ room: Room; students: Student[] }>(`/api/rooms/${room.room_code}`);
@@ -85,6 +96,10 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
   );
 
   useEffect(() => {
+    if (!hasTeacherAccess) {
+      return;
+    }
+
     const supabase = getBrowserSupabaseClient();
 
     const roomChannel = supabase
@@ -109,11 +124,56 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
       )
       .subscribe();
 
+    const typingChannel = supabase
+      .channel(`typing-${room.id}`)
+      .on("broadcast", { event: "typing" }, (event) => {
+        const payload = event.payload as { studentId?: string; isTyping?: boolean };
+        const studentId = payload.studentId;
+
+        if (!studentId) {
+          return;
+        }
+
+        if (payload.isTyping) {
+          setTypingStudentIds((current) => ({ ...current, [studentId]: true }));
+
+          if (typingTimersRef.current[studentId]) {
+            window.clearTimeout(typingTimersRef.current[studentId]);
+          }
+
+          typingTimersRef.current[studentId] = window.setTimeout(() => {
+            setTypingStudentIds((current) => {
+              const next = { ...current };
+              delete next[studentId];
+              return next;
+            });
+          }, 1600);
+
+          return;
+        }
+
+        if (typingTimersRef.current[studentId]) {
+          window.clearTimeout(typingTimersRef.current[studentId]);
+          delete typingTimersRef.current[studentId];
+        }
+
+        setTypingStudentIds((current) => {
+          const next = { ...current };
+          delete next[studentId];
+          return next;
+        });
+      })
+      .subscribe();
+
     return () => {
       roomChannel.unsubscribe();
       studentChannel.unsubscribe();
+      typingChannel.unsubscribe();
+
+      Object.values(typingTimersRef.current).forEach((timer) => window.clearTimeout(timer));
+      typingTimersRef.current = {};
     };
-  }, [refreshRoom, room.id]);
+  }, [hasTeacherAccess, refreshRoom, room.id]);
 
   useEffect(() => {
     if (!isTimerRunning) {
@@ -177,15 +237,52 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
   }
 
   function openPresentationWindow() {
+    if (!hasTeacherAccess) {
+      return;
+    }
+
     const params = new URLSearchParams();
+    const token = new URLSearchParams(window.location.search).get("t");
 
     if (studentWorksheet?.student.id) {
       params.set("studentId", studentWorksheet.student.id);
     }
 
     params.set("hideNames", String(hideNames));
+    if (token) {
+      params.set("t", token);
+    }
 
     window.open(`/teacher/${room.room_code}/present?${params.toString()}`, "_blank", "noopener,noreferrer");
+  }
+
+  if (!teacherAccessReady) {
+    return (
+      <div className="mx-auto flex min-h-[60vh] w-full max-w-7xl items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
+        <Card className="w-full max-w-lg">
+          <CardHeader>
+            <CardTitle>Checking Teacher Access</CardTitle>
+            <CardDescription>Validating local classroom session key.</CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!hasTeacherAccess) {
+    return (
+      <div className="mx-auto flex min-h-[60vh] w-full max-w-7xl items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
+        <Card className="w-full max-w-2xl">
+          <CardHeader>
+            <CardTitle>Teacher Session Key Required</CardTitle>
+            <CardDescription>
+              This room needs the teacher link that includes a session key. Reopen the room from the device that created it,
+              or use the full teacher URL shared at creation time.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    );
   }
 
   return (
@@ -256,9 +353,13 @@ export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashbo
                     onClick={() => openStudentWorksheet(student)}
                   >
                     <span className="font-medium text-zinc-900">{student.name}</span>
-                    <Badge variant={student.submitted ? "success" : "warning"}>
-                      {student.submitted ? "Submitted" : "Answering"}
-                    </Badge>
+                    {typingStudentIds[student.id] ? (
+                      <Badge variant="secondary">Typing...</Badge>
+                    ) : (
+                      <Badge variant={student.submitted ? "success" : "warning"}>
+                        {student.submitted ? "Submitted" : "Answering"}
+                      </Badge>
+                    )}
                   </button>
                 ))}
                 {!students.length && <p className="text-sm text-zinc-600">No students have joined yet.</p>}

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Save } from "lucide-react";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 
 import { WorksheetCard } from "@/components/student/worksheet-card";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +41,8 @@ export function StudentWorksheet({ initialRoom, initialStudent, initialResponses
   const [saving, setSaving] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
+  const typingChannelRef = useRef<RealtimeChannel | null>(null);
+  const typingTimeoutRef = useRef<number | null>(null);
 
   const isReadOnly = room.locked || room.status === "ended";
 
@@ -68,9 +71,27 @@ export function StudentWorksheet({ initialRoom, initialStudent, initialResponses
       )
       .subscribe();
 
+    const typingChannel = supabase
+      .channel(`typing-${room.id}`)
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          typingChannelRef.current = typingChannel;
+        }
+      });
+
     return () => {
       roomChannel.unsubscribe();
       studentChannel.unsubscribe();
+      void typingChannel.send({
+        type: "broadcast",
+        event: "typing",
+        payload: { studentId: student.id, isTyping: false },
+      });
+      typingChannel.unsubscribe();
+
+      if (typingTimeoutRef.current) {
+        window.clearTimeout(typingTimeoutRef.current);
+      }
     };
   }, [room.id, student.id]);
 
@@ -101,6 +122,28 @@ export function StudentWorksheet({ initialRoom, initialStudent, initialResponses
     setItems((current) =>
       current.map((item) => (item.itemNumber === itemNumber ? { ...item, [field]: value } : item)),
     );
+
+    if (!isReadOnly && typingChannelRef.current) {
+      void typingChannelRef.current.send({
+        type: "broadcast",
+        event: "typing",
+        payload: { studentId: student.id, isTyping: true },
+      });
+
+      if (typingTimeoutRef.current) {
+        window.clearTimeout(typingTimeoutRef.current);
+      }
+
+      typingTimeoutRef.current = window.setTimeout(() => {
+        if (typingChannelRef.current) {
+          void typingChannelRef.current.send({
+            type: "broadcast",
+            event: "typing",
+            payload: { studentId: student.id, isTyping: false },
+          });
+        }
+      }, 1200);
+    }
   }
 
   async function submitWorksheet() {

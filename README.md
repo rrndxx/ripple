@@ -63,9 +63,11 @@ Also included:
 ## Features
 
 - 6-character room codes
+- Lightweight teacher session key in URL + local storage (no auth)
 - Configurable number of worksheet items
 - Optional timer with lock behavior
 - Live students/submission updates via Supabase Realtime
+- Optional live typing indicator in teacher dashboard
 - Paper-like worksheet UI with large cause/effect boxes
 - Manual and random presentation controls
 - Responsive layouts for desktop, tablet, and phone

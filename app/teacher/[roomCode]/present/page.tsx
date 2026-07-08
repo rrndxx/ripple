@@ -3,6 +3,7 @@ import { PresentationView } from "@/components/teacher/presentation-view";
 type SearchParams = {
   studentId?: string;
   hideNames?: string;
+  t?: string;
 };
 
 export default async function PresentationPage(props: {

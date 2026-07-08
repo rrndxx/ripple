@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_ITEMS, MAX_ITEMS, MIN_ITEMS } from "@/lib/constants";
 import { fetchJson } from "@/lib/api";
+import { generateTeacherToken, saveTeacherToken } from "@/lib/teacher-access";
 import type { Room } from "@/lib/types";
 
 export default function Home() {
@@ -39,7 +40,9 @@ export default function Home() {
         body: JSON.stringify(payload),
       });
 
-      router.push(`/teacher/${data.room.room_code}`);
+      const teacherToken = generateTeacherToken();
+      saveTeacherToken(data.room.room_code, teacherToken);
+      router.push(`/teacher/${data.room.room_code}?t=${teacherToken}`);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Unable to create room.");
     } finally {

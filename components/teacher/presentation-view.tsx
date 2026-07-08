@@ -4,9 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Maximize, Minimize } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { WorksheetCard } from "@/components/student/worksheet-card";
 import { fetchJson } from "@/lib/api";
 import { getBrowserSupabaseClient } from "@/lib/supabase";
+import { resolveTeacherAccess } from "@/lib/teacher-access";
 import type { CauseEffectItem, ResponseRow, Room, Student } from "@/lib/types";
 
 type PresentationViewProps = {
@@ -37,6 +39,14 @@ export function PresentationView({ roomCode, initialStudentId, initialHideNames 
   const [items, setItems] = useState<CauseEffectItem[]>([]);
   const [hideNames, setHideNames] = useState(initialHideNames);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [hasTeacherAccess, setHasTeacherAccess] = useState(false);
+  const [teacherAccessReady, setTeacherAccessReady] = useState(false);
+
+  useEffect(() => {
+    const access = resolveTeacherAccess(roomCode);
+    setHasTeacherAccess(access.authorized);
+    setTeacherAccessReady(true);
+  }, [roomCode]);
 
   const selectedStudent = useMemo(
     () => students.find((student) => student.id === selectedStudentId) ?? null,
@@ -57,14 +67,22 @@ export function PresentationView({ roomCode, initialStudentId, initialHideNames 
   }, [roomCode, selectedStudentId]);
 
   useEffect(() => {
+    if (!hasTeacherAccess) {
+      return;
+    }
+
     const id = window.setTimeout(() => {
       void loadRoom();
     }, 0);
 
     return () => window.clearTimeout(id);
-  }, [loadRoom]);
+  }, [hasTeacherAccess, loadRoom]);
 
   useEffect(() => {
+    if (!hasTeacherAccess) {
+      return;
+    }
+
     if (!selectedStudentId) {
       const id = window.setTimeout(() => {
         setItems([]);
@@ -90,10 +108,10 @@ export function PresentationView({ roomCode, initialStudentId, initialHideNames 
       cancelled = true;
       window.clearTimeout(id);
     };
-  }, [selectedStudentId]);
+  }, [hasTeacherAccess, selectedStudentId]);
 
   useEffect(() => {
-    if (!room) {
+    if (!room || !hasTeacherAccess) {
       return;
     }
 
@@ -113,7 +131,39 @@ export function PresentationView({ roomCode, initialStudentId, initialHideNames 
     return () => {
       roomChannel.unsubscribe();
     };
-  }, [room, loadRoom]);
+  }, [hasTeacherAccess, room, loadRoom]);
+
+  if (!teacherAccessReady) {
+    return (
+      <div className="min-h-screen bg-[#f3efe8] px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-4xl">
+          <Card>
+            <CardHeader>
+              <CardTitle>Checking Teacher Access</CardTitle>
+            </CardHeader>
+            <CardContent className="text-zinc-600">Validating local teacher session key.</CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  if (!hasTeacherAccess) {
+    return (
+      <div className="min-h-screen bg-[#f3efe8] px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-4xl">
+          <Card>
+            <CardHeader>
+              <CardTitle>Teacher Session Key Required</CardTitle>
+            </CardHeader>
+            <CardContent className="text-zinc-600">
+              Open Presentation Mode from the teacher dashboard or use the full teacher link that includes the session key.
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   async function pickRandomStudent() {
     if (!submittedStudents.length) {
