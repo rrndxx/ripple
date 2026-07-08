@@ -1,0 +1,173 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Loader2, Save } from "lucide-react";
+
+import { WorksheetCard } from "@/components/student/worksheet-card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { fetchJson, upsertResponses } from "@/lib/api";
+import { getBrowserSupabaseClient } from "@/lib/supabase";
+import type { CauseEffectItem, ResponseRow, Room, Student } from "@/lib/types";
+
+type StudentWorksheetProps = {
+  initialRoom: Room;
+  initialStudent: Student;
+  initialResponses: ResponseRow[];
+};
+
+function mapResponsesToItems(numberOfItems: number, responses: ResponseRow[]) {
+  const byItem = new Map<number, ResponseRow>();
+  responses.forEach((response) => byItem.set(response.item_number, response));
+
+  return Array.from({ length: numberOfItems }, (_, index): CauseEffectItem => {
+    const itemNumber = index + 1;
+    const row = byItem.get(itemNumber);
+
+    return {
+      itemNumber,
+      cause: row?.cause ?? "",
+      effect: row?.effect ?? "",
+    };
+  });
+}
+
+export function StudentWorksheet({ initialRoom, initialStudent, initialResponses }: StudentWorksheetProps) {
+  const [room, setRoom] = useState(initialRoom);
+  const [student, setStudent] = useState(initialStudent);
+  const [items, setItems] = useState<CauseEffectItem[]>(() => mapResponsesToItems(initialRoom.number_of_items, initialResponses));
+  const [saving, setSaving] = useState(false);
+  const [submitLoading, setSubmitLoading] = useState(false);
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
+
+  const isReadOnly = room.locked || room.status === "ended";
+
+  useEffect(() => {
+    const supabase = getBrowserSupabaseClient();
+
+    const roomChannel = supabase
+      .channel(`student-room-${room.id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "rooms", filter: `id=eq.${room.id}` },
+        (payload) => {
+          setRoom((prev) => ({ ...prev, ...(payload.new as Partial<Room>) }));
+        },
+      )
+      .subscribe();
+
+    const studentChannel = supabase
+      .channel(`student-status-${student.id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "students", filter: `id=eq.${student.id}` },
+        (payload) => {
+          setStudent((prev) => ({ ...prev, ...(payload.new as Partial<Student>) }));
+        },
+      )
+      .subscribe();
+
+    return () => {
+      roomChannel.unsubscribe();
+      studentChannel.unsubscribe();
+    };
+  }, [room.id, student.id]);
+
+  useEffect(() => {
+    if (isReadOnly) {
+      return;
+    }
+
+    const timer = window.setTimeout(async () => {
+      setSaving(true);
+      try {
+        await upsertResponses(student.id, items);
+        setLastSavedAt(new Date());
+      } finally {
+        setSaving(false);
+      }
+    }, 700);
+
+    return () => window.clearTimeout(timer);
+  }, [items, isReadOnly, student.id]);
+
+  const completion = useMemo(() => {
+    const completed = items.filter((item) => item.cause.trim() && item.effect.trim()).length;
+    return { completed, total: items.length };
+  }, [items]);
+
+  function updateItem(itemNumber: number, field: "cause" | "effect", value: string) {
+    setItems((current) =>
+      current.map((item) => (item.itemNumber === itemNumber ? { ...item, [field]: value } : item)),
+    );
+  }
+
+  async function submitWorksheet() {
+    setSubmitLoading(true);
+
+    try {
+      await upsertResponses(student.id, items);
+      await fetchJson(`/api/students/${student.id}/submit`, { method: "POST" });
+      setStudent((current) => ({ ...current, submitted: true }));
+    } finally {
+      setSubmitLoading(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#f8f5ef] py-5 sm:py-8">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 sm:px-6">
+        <Card className="border-zinc-400">
+          <CardHeader className="space-y-3 pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <CardTitle className="text-2xl sm:text-3xl">Cause and Effect Worksheet</CardTitle>
+              <Badge variant={isReadOnly ? "warning" : "success"}>{isReadOnly ? "Locked" : "Open"}</Badge>
+            </div>
+            <CardDescription className="text-sm sm:text-base">
+              Student: <span className="font-semibold text-zinc-900">{student.name}</span> | Room: {room.room_code}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-2">
+              <p className="text-sm text-zinc-700">
+                Completed {completion.completed} of {completion.total} items
+              </p>
+              <div className="flex items-center gap-2 text-sm text-zinc-600">
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                {lastSavedAt ? `Saved ${lastSavedAt.toLocaleTimeString()}` : "Autosave enabled"}
+              </div>
+            </div>
+
+            {student.submitted && (
+              <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900">
+                Worksheet submitted. You can continue editing until the teacher locks responses.
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="space-y-4">
+          {items.map((item) => (
+            <WorksheetCard
+              key={item.itemNumber}
+              itemNumber={item.itemNumber}
+              cause={item.cause}
+              effect={item.effect}
+              onCauseChange={(value) => updateItem(item.itemNumber, "cause", value)}
+              onEffectChange={(value) => updateItem(item.itemNumber, "effect", value)}
+              readOnly={isReadOnly}
+            />
+          ))}
+        </div>
+
+        <div className="sticky bottom-3 z-10 flex justify-end">
+          <Button size="lg" onClick={submitWorksheet} disabled={isReadOnly || submitLoading}>
+            {submitLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+            Submit
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

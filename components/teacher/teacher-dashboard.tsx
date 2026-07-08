@@ -1,0 +1,338 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Loader2, Lock, LockOpen, Pause, Play, Presentation, Square } from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { StudentWorksheetView } from "@/components/teacher/student-worksheet-view";
+import { fetchJson } from "@/lib/api";
+import { getBrowserSupabaseClient } from "@/lib/supabase";
+import type { CauseEffectItem, ResponseRow, Room, Student } from "@/lib/types";
+
+type TeacherDashboardProps = {
+  initialRoom: Room;
+  initialStudents: Student[];
+};
+
+type StudentWorksheet = {
+  student: Student;
+  items: CauseEffectItem[];
+};
+
+type PresentationMode = "manual" | "random";
+
+function formatTimer(seconds: number) {
+  const safeSeconds = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(safeSeconds / 60);
+  const remainingSeconds = safeSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
+}
+
+function toWorksheetItems(responses: ResponseRow[], numberOfItems: number): CauseEffectItem[] {
+  const byItem = new Map<number, ResponseRow>();
+  responses.forEach((row) => byItem.set(row.item_number, row));
+
+  return Array.from({ length: numberOfItems }, (_, index) => {
+    const itemNumber = index + 1;
+    const row = byItem.get(itemNumber);
+    return {
+      itemNumber,
+      cause: row?.cause ?? "",
+      effect: row?.effect ?? "",
+    };
+  });
+}
+
+export function TeacherDashboard({ initialRoom, initialStudents }: TeacherDashboardProps) {
+  const router = useRouter();
+  const [room, setRoom] = useState<Room>(initialRoom);
+  const [students, setStudents] = useState<Student[]>(initialStudents);
+  const [remainingSeconds, setRemainingSeconds] = useState((initialRoom.timer_minutes ?? 0) * 60);
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [activeStudentId, setActiveStudentId] = useState<string | null>(null);
+  const [studentWorksheet, setStudentWorksheet] = useState<StudentWorksheet | null>(null);
+  const [loadingWorksheet, setLoadingWorksheet] = useState(false);
+  const [presentationMode, setPresentationMode] = useState<PresentationMode>("manual");
+  const [presentedStudentId, setPresentedStudentId] = useState<string | null>(null);
+  const [hideNames, setHideNames] = useState(false);
+
+  const submittedStudents = useMemo(() => students.filter((student) => student.submitted), [students]);
+
+  useEffect(() => {
+    const supabase = getBrowserSupabaseClient();
+
+    const roomChannel = supabase
+      .channel(`room-${room.id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "rooms", filter: `id=eq.${room.id}` },
+        (payload) => {
+          setRoom((previous) => ({ ...previous, ...(payload.new as Partial<Room>) }));
+        },
+      )
+      .subscribe();
+
+    const studentChannel = supabase
+      .channel(`students-${room.id}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "students", filter: `room_id=eq.${room.id}` },
+        () => {
+          void refreshRoom();
+        },
+      )
+      .subscribe();
+
+    return () => {
+      roomChannel.unsubscribe();
+      studentChannel.unsubscribe();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room.id]);
+
+  useEffect(() => {
+    if (!isTimerRunning) {
+      return;
+    }
+
+    if (remainingSeconds <= 0) {
+      setIsTimerRunning(false);
+      if (room.locked) {
+        return;
+      }
+      void updateRoomState({ locked: true });
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setRemainingSeconds((current) => current - 1);
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [isTimerRunning, remainingSeconds, room.locked]);
+
+  async function refreshRoom() {
+    const data = await fetchJson<{ room: Room; students: Student[] }>(`/api/rooms/${room.room_code}`);
+    setRoom(data.room);
+    setStudents(data.students);
+  }
+
+  async function updateRoomState(updates: { locked?: boolean; status?: "active" | "ended" }) {
+    const data = await fetchJson<{ room: Room }>(`/api/rooms/${room.room_code}/state`, {
+      method: "PATCH",
+      body: JSON.stringify(updates),
+    });
+
+    setRoom(data.room);
+  }
+
+  async function openStudentWorksheet(student: Student) {
+    setLoadingWorksheet(true);
+    setActiveStudentId(student.id);
+
+    try {
+      const data = await fetchJson<{ room: Room; student: Student; responses: ResponseRow[] }>(`/api/students/${student.id}`);
+      setStudentWorksheet({
+        student: data.student,
+        items: toWorksheetItems(data.responses, data.room.number_of_items),
+      });
+    } finally {
+      setLoadingWorksheet(false);
+    }
+  }
+
+  async function pickRandomPresentedStudent() {
+    if (!submittedStudents.length) {
+      return;
+    }
+
+    const randomIndex = Math.floor(Math.random() * submittedStudents.length);
+    const target = submittedStudents[randomIndex];
+    setPresentedStudentId(target.id);
+    await openStudentWorksheet(target);
+  }
+
+  function selectNextStudent(direction: 1 | -1) {
+    if (!submittedStudents.length) {
+      return;
+    }
+
+    const currentIndex = submittedStudents.findIndex((student) => student.id === presentedStudentId);
+    const normalizedIndex = currentIndex === -1 ? 0 : currentIndex;
+    const nextIndex = (normalizedIndex + direction + submittedStudents.length) % submittedStudents.length;
+    const target = submittedStudents[nextIndex];
+    setPresentedStudentId(target.id);
+    void openStudentWorksheet(target);
+  }
+
+  function openPresentationWindow() {
+    const params = new URLSearchParams();
+
+    if (studentWorksheet?.student.id) {
+      params.set("studentId", studentWorksheet.student.id);
+    }
+
+    params.set("hideNames", String(hideNames));
+
+    window.open(`/teacher/${room.room_code}/present?${params.toString()}`, "_blank", "noopener,noreferrer");
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card className="md:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-2xl">Room: {room.room_code}</CardTitle>
+            <CardDescription>Live classroom monitor for cause and effect activity</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={room.status === "active" ? "success" : "secondary"}>
+                {room.status === "active" ? "Activity Active" : "Activity Ended"}
+              </Badge>
+              <Badge variant={room.locked ? "warning" : "success"}>{room.locked ? "Locked" : "Unlocked"}</Badge>
+              <Badge variant="secondary">{students.length} Students Joined</Badge>
+              <Badge variant="secondary">{submittedStudents.length} Submitted</Badge>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => setIsTimerRunning(true)} disabled={remainingSeconds === 0 || room.status !== "active"}>
+                <Play className="h-4 w-4" /> Start
+              </Button>
+              <Button variant="secondary" onClick={() => setIsTimerRunning(false)}>
+                <Pause className="h-4 w-4" /> Pause
+              </Button>
+              <Button variant="outline" onClick={() => updateRoomState({ locked: !room.locked })}>
+                {room.locked ? <LockOpen className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+                {room.locked ? "Unlock" : "Lock"}
+              </Button>
+              <Button variant="outline" onClick={() => updateRoomState({ status: room.status === "active" ? "ended" : "active" })}>
+                <Square className="h-4 w-4" />
+                {room.status === "active" ? "End Activity" : "Reopen Activity"}
+              </Button>
+              <Button variant="secondary" onClick={() => router.refresh()}>
+                Refresh
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Timer</CardTitle>
+            <CardDescription>{room.timer_minutes ? "Configured countdown" : "No timer configured"}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="font-mono text-4xl font-bold tracking-wider text-zinc-900">{formatTimer(remainingSeconds)}</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+        <Card>
+          <CardHeader>
+            <CardTitle>Students</CardTitle>
+            <CardDescription>Submission status updates in realtime</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ScrollArea className="h-[460px] pr-3">
+              <div className="space-y-2">
+                {students.map((student) => (
+                  <button
+                    type="button"
+                    key={student.id}
+                    className="flex w-full items-center justify-between rounded-md border border-zinc-300 bg-white px-3 py-2 text-left hover:bg-zinc-50"
+                    onClick={() => openStudentWorksheet(student)}
+                  >
+                    <span className="font-medium text-zinc-900">{student.name}</span>
+                    <Badge variant={student.submitted ? "success" : "warning"}>
+                      {student.submitted ? "Submitted" : "Answering"}
+                    </Badge>
+                  </button>
+                ))}
+                {!students.length && <p className="text-sm text-zinc-600">No students have joined yet.</p>}
+              </div>
+            </ScrollArea>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Presentation Mode</CardTitle>
+            <CardDescription>Choose and display student worksheets to class</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Tabs value={presentationMode} onValueChange={(value) => setPresentationMode(value as PresentationMode)}>
+              <TabsList className="w-full">
+                <TabsTrigger value="manual" className="w-full">
+                  Manual
+                </TabsTrigger>
+                <TabsTrigger value="random" className="w-full">
+                  Random
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="manual" className="space-y-3">
+                <p className="text-sm text-zinc-600">Select from submitted worksheets using previous and next controls.</p>
+                <div className="flex gap-2">
+                  <Button variant="outline" onClick={() => selectNextStudent(-1)} disabled={!submittedStudents.length}>
+                    Previous Student
+                  </Button>
+                  <Button variant="outline" onClick={() => selectNextStudent(1)} disabled={!submittedStudents.length}>
+                    Next Student
+                  </Button>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="random" className="space-y-3">
+                <p className="text-sm text-zinc-600">Randomly pick one submitted worksheet.</p>
+                <Button onClick={pickRandomPresentedStudent} disabled={!submittedStudents.length}>
+                  Pick Random Worksheet
+                </Button>
+              </TabsContent>
+            </Tabs>
+
+            <Separator />
+
+            <div className="flex items-center justify-between rounded-md border border-zinc-300 p-3">
+              <span className="text-sm font-medium">Hide student names</span>
+              <Switch checked={hideNames} onCheckedChange={setHideNames} />
+            </div>
+
+            <Button className="w-full" onClick={openPresentationWindow} disabled={!studentWorksheet}>
+              <Presentation className="h-4 w-4" /> Present
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Dialog open={Boolean(activeStudentId)} onOpenChange={(isOpen) => !isOpen && setActiveStudentId(null)}>
+        <DialogTrigger className="hidden" />
+        <DialogContent className="max-h-[88vh] overflow-hidden">
+          <DialogHeader>
+            <DialogTitle>Student Worksheet</DialogTitle>
+            <DialogDescription>View individual cause and effect responses</DialogDescription>
+          </DialogHeader>
+
+          {loadingWorksheet ? (
+            <div className="flex h-64 items-center justify-center">
+              <Loader2 className="h-6 w-6 animate-spin text-zinc-600" />
+            </div>
+          ) : studentWorksheet ? (
+            <ScrollArea className="h-[68vh] pr-3">
+              <StudentWorksheetView studentName={hideNames ? "Anonymous Student" : studentWorksheet.student.name} items={studentWorksheet.items} />
+            </ScrollArea>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

@@ -1,0 +1,173 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Maximize, Minimize } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { WorksheetCard } from "@/components/student/worksheet-card";
+import { fetchJson } from "@/lib/api";
+import { getBrowserSupabaseClient } from "@/lib/supabase";
+import type { CauseEffectItem, ResponseRow, Room, Student } from "@/lib/types";
+
+type PresentationViewProps = {
+  roomCode: string;
+  initialStudentId?: string;
+  initialHideNames?: boolean;
+};
+
+function toWorksheetItems(responses: ResponseRow[], numberOfItems: number): CauseEffectItem[] {
+  const map = new Map<number, ResponseRow>();
+  responses.forEach((response) => map.set(response.item_number, response));
+
+  return Array.from({ length: numberOfItems }, (_, index) => {
+    const itemNumber = index + 1;
+    const row = map.get(itemNumber);
+    return {
+      itemNumber,
+      cause: row?.cause ?? "",
+      effect: row?.effect ?? "",
+    };
+  });
+}
+
+export function PresentationView({ roomCode, initialStudentId, initialHideNames = false }: PresentationViewProps) {
+  const [room, setRoom] = useState<Room | null>(null);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(initialStudentId ?? null);
+  const [items, setItems] = useState<CauseEffectItem[]>([]);
+  const [hideNames, setHideNames] = useState(initialHideNames);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const selectedStudent = useMemo(
+    () => students.find((student) => student.id === selectedStudentId) ?? null,
+    [students, selectedStudentId],
+  );
+
+  const submittedStudents = useMemo(() => students.filter((student) => student.submitted), [students]);
+
+  const loadRoom = useCallback(async () => {
+    const data = await fetchJson<{ room: Room; students: Student[] }>(`/api/rooms/${roomCode}`);
+    setRoom(data.room);
+    setStudents(data.students);
+
+    if (!selectedStudentId && data.students.length) {
+      const firstSubmitted = data.students.find((student) => student.submitted) ?? data.students[0];
+      setSelectedStudentId(firstSubmitted.id);
+    }
+  }, [roomCode, selectedStudentId]);
+
+  useEffect(() => {
+    void loadRoom();
+  }, [loadRoom]);
+
+  useEffect(() => {
+    if (!selectedStudentId) {
+      setItems([]);
+      return;
+    }
+
+    async function loadStudent() {
+      const data = await fetchJson<{ room: Room; student: Student; responses: ResponseRow[] }>(`/api/students/${selectedStudentId}`);
+      setItems(toWorksheetItems(data.responses, data.room.number_of_items));
+    }
+
+    void loadStudent();
+  }, [selectedStudentId]);
+
+  useEffect(() => {
+    if (!room) {
+      return;
+    }
+
+    const supabase = getBrowserSupabaseClient();
+
+    const roomChannel = supabase
+      .channel(`present-room-${room.id}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "students", filter: `room_id=eq.${room.id}` },
+        () => {
+          void loadRoom();
+        },
+      )
+      .subscribe();
+
+    return () => {
+      roomChannel.unsubscribe();
+    };
+  }, [room, loadRoom]);
+
+  async function pickRandomStudent() {
+    if (!submittedStudents.length) {
+      return;
+    }
+
+    const random = submittedStudents[Math.floor(Math.random() * submittedStudents.length)];
+    setSelectedStudentId(random.id);
+  }
+
+  function selectNext(direction: 1 | -1) {
+    if (!submittedStudents.length) {
+      return;
+    }
+
+    const index = submittedStudents.findIndex((student) => student.id === selectedStudentId);
+    const next = submittedStudents[(index + direction + submittedStudents.length) % submittedStudents.length];
+    setSelectedStudentId(next.id);
+  }
+
+  async function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+      setIsFullscreen(true);
+      return;
+    }
+
+    await document.exitFullscreen();
+    setIsFullscreen(false);
+  }
+
+  return (
+    <div className="min-h-screen bg-[#f3efe8] px-4 py-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+        <header className="rounded-xl border border-zinc-400 bg-white px-4 py-3 shadow-sm sm:px-5">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-xl font-bold text-zinc-900 sm:text-2xl">Presentation Mode</h1>
+            <span className="rounded bg-zinc-900 px-3 py-1 text-sm font-semibold text-white">Room {roomCode}</span>
+            <Button variant="outline" onClick={() => selectNext(-1)} disabled={!submittedStudents.length}>
+              Previous Student
+            </Button>
+            <Button variant="outline" onClick={() => selectNext(1)} disabled={!submittedStudents.length}>
+              Next Student
+            </Button>
+            <Button variant="secondary" onClick={pickRandomStudent} disabled={!submittedStudents.length}>
+              Random
+            </Button>
+            <Button variant="outline" onClick={() => setHideNames((current) => !current)}>
+              {hideNames ? "Reveal Names" : "Hide Names"}
+            </Button>
+            <Button variant="outline" onClick={toggleFullscreen}>
+              {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />} Fullscreen
+            </Button>
+          </div>
+        </header>
+
+        <main className="rounded-xl border border-zinc-500 bg-white p-4 shadow-sm sm:p-6">
+          <div className="mb-5 border-b border-zinc-300 pb-3">
+            <p className="text-sm uppercase tracking-wide text-zinc-500">Student</p>
+            <h2 className="text-2xl font-bold text-zinc-900 sm:text-3xl">
+              {hideNames ? "Anonymous Student" : selectedStudent?.name ?? "No student selected"}
+            </h2>
+          </div>
+
+          <div className="space-y-4">
+            {items.map((item) => (
+              <WorksheetCard key={item.itemNumber} itemNumber={item.itemNumber} cause={item.cause} effect={item.effect} readOnly />
+            ))}
+            {!items.length && <p className="text-zinc-600">No worksheet selected.</p>}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

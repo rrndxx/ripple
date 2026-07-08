@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Cause and Effect Classroom
 
-## Getting Started
+Realtime classroom web app for collecting cause and effect worksheet answers during reading activities.
 
-First, run the development server:
+## Stack
+
+- Next.js App Router
+- TypeScript
+- Tailwind CSS
+- shadcn/ui-style components
+- Supabase
+- Supabase Realtime
+
+No authentication is used.
+
+## Setup
+
+1. Install dependencies:
+
+```bash
+npm install
+```
+
+2. Copy environment file and fill in Supabase credentials:
+
+```bash
+cp .env.example .env.local
+```
+
+3. Run SQL schema in Supabase SQL editor:
+
+- [supabase/schema.sql](supabase/schema.sql)
+
+4. Start development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Database Tables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The app creates and uses these core tables:
 
-## Learn More
+- `rooms`
+- `students`
+- `responses`
 
-To learn more about Next.js, take a look at the following resources:
+Also included:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `lock_after_timer_ends` field in `rooms` to support the timer lock toggle
+- Realtime publication setup for all three tables
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Main Routes
 
-## Deploy on Vercel
+- `/` teacher room creation
+- `/teacher/[roomCode]` teacher dashboard
+- `/teacher/[roomCode]/present` presentation mode
+- `/student` student join page
+- `/student/[studentId]` student worksheet
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Features
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- 6-character room codes
+- Configurable number of worksheet items
+- Optional timer with lock behavior
+- Live students/submission updates via Supabase Realtime
+- Paper-like worksheet UI with large cause/effect boxes
+- Manual and random presentation controls
+- Responsive layouts for desktop, tablet, and phone
