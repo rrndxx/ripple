@@ -63,7 +63,7 @@ export default function StudentJoinPage() {
       <div className="mx-auto flex w-full max-w-lg justify-center">
         <Card className="animate-rise-in border-blue-100 bg-white/90 shadow-lg">
           <CardHeader className="items-center text-center">
-            <CardTitle className="text-3xl font-extrabold tracking-tight text-slate-900">Join Classroom Activity</CardTitle>
+            <CardTitle className="text-3xl font-extrabold tracking-tight text-slate-900">Join</CardTitle>
             <CardDescription>Enter your name and the 6-character room code.</CardDescription>
           </CardHeader>
           <CardContent className="flex justify-center">

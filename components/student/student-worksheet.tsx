@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
 import { WorksheetCard } from "@/components/student/worksheet-card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { fetchJson, upsertResponses } from "@/lib/api";
@@ -200,11 +199,10 @@ export function StudentWorksheet({ initialRoom, initialStudent, initialResponses
               </Button>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <CardTitle className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Cause and Effect Worksheet</CardTitle>
-              <Badge variant={isReadOnly ? "warning" : "success"}>{isReadOnly ? "Locked" : "Open"}</Badge>
+              <CardTitle className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{student.name}</CardTitle>
             </div>
             <CardDescription className="text-sm sm:text-base">
-              Student: <span className="font-semibold text-slate-900">{student.name}</span> | Room: {room.room_code}
+              Student: <span className="font-semibold text-slate-900"></span> | Room: {room.room_code}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
